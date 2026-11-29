@@ -338,11 +338,11 @@ void MicrocanonicalSampler::test_3body_integrals() {
 }
 
 
-void MicrocanonicalSampler::sample_3body_phase_space(double srts,
-                                                    SamplerParticle &a,
-                                                    SamplerParticle &b,
-                                                    SamplerParticle &c) {
-  const double m_a = a.type->mass(), m_b = b.type->mass(), m_c = c.type->mass();
+static void sample_3body_phase_space(double srts,
+                                    const std::array<double, 3> &masses,
+                                    smash::FourVector &a, smash::FourVector &b,
+                                    smash::FourVector &c) {
+  const auto [m_a, m_b, m_c] = masses;
   // sample mab from pCM(sqrt, mab, mc) pCM (mab, ma, mb)
   double mab, probability, pcm_ab_sqr, pcm_sqr;
   do {
@@ -362,19 +362,17 @@ void MicrocanonicalSampler::sample_3body_phase_space(double srts,
   const double pcm = std::sqrt(pcm_sqr), pcm_ab = std::sqrt(pcm_ab_sqr);
   smash::Angles phitheta;
   phitheta.distribute_isotropically();
-  c.momentum = smash::FourVector(std::sqrt(m_c * m_c + pcm_sqr),
-                                 pcm * phitheta.threevec());
+  c = smash::FourVector(std::sqrt(m_c * m_c + pcm_sqr),
+                       pcm * phitheta.threevec());
   const smash::ThreeVector beta_cm =
       pcm * phitheta.threevec() / std::sqrt(pcm_sqr + mab * mab);
 
   phitheta.distribute_isotropically();
-  a.momentum = smash::FourVector(std::sqrt(m_a * m_a + pcm_ab_sqr),
-                                 pcm_ab * phitheta.threevec());
-  b.momentum = smash::FourVector(std::sqrt(m_b * m_b + pcm_ab_sqr),
-                                 -pcm_ab * phitheta.threevec());
-  a.momentum = a.momentum.lorentz_boost(beta_cm);
-  b.momentum = b.momentum.lorentz_boost(beta_cm);
-  smash::FourVector mom_tot = a.momentum + b.momentum + c.momentum;
+  a = smash::FourVector(std::sqrt(m_a * m_a + pcm_ab_sqr),
+                       pcm_ab * phitheta.threevec()).lorentz_boost(beta_cm);
+  b = smash::FourVector(std::sqrt(m_b * m_b + pcm_ab_sqr),
+                       -pcm_ab * phitheta.threevec()).lorentz_boost(beta_cm);
+  smash::FourVector mom_tot = a + b + c;
   mom_tot.set_x0(mom_tot.x0() - srts);
   assert(std::abs(mom_tot.sqr()) < 1.e-12);
 }
@@ -486,14 +484,16 @@ void MicrocanonicalSampler::random_two_to_three(
       smash::random::uniform_int<size_t>(0, Ncells - 1)};
   size_t i_channel = smash::random::uniform_int<size_t>(0, N3 - 1);
   std::array<ParticleTypePtr, 3> out_types = channels3_[BSQ][i_channel];
-  const double R3 = compute_R3(
-      srts, out_types[0]->mass(), out_types[1]->mass(), out_types[2]->mass());
+  const std::array<double, 3> masses = {
+      out_types[0]->mass(), out_types[1]->mass(), out_types[2]->mass()};
+  const double R3 = compute_R3(srts, masses[0], masses[1], masses[2]);
   const double R2 = compute_R2(srts, in[0].type->mass(), in[1].type->mass());
   out[0] = {smash::FourVector(), out_types[0], cell[0], true};
   out[1] = {smash::FourVector(), out_types[1], cell[1], true};
   out[2] = {smash::FourVector(), out_types[2], cell[2], true};
 
-  sample_3body_phase_space(srts, out[0], out[1], out[2]);
+  sample_3body_phase_space(srts, masses, out[0].momentum, out[1].momentum,
+                          out[2].momentum);
   for (SamplerParticle &part : out) {
     part.momentum = part.momentum.lorentz_boost(-beta_cm);
   }
@@ -866,15 +866,11 @@ void MicrocanonicalSampler::renormalize_momenta(
 
 void MicrocanonicalSampler::test_3body_phase_space_sampling() {
   const double sqrts = 6.0;
-  ParticleType pi("pi", 0.138, 0.0, 0x111),
-               N("N", 0.938, 0.0, 0x2212),
-               Delta("D", 1.232, 0.115, 0x2224);
-  SamplerParticle a{smash::FourVector(), &pi, 0, false},
-                  b{smash::FourVector(), &N, 0, false},
-                  c{smash::FourVector(), &Delta, 0, false};
+  const std::array<double, 3> masses = {0.138, 0.938, 1.232};
+  smash::FourVector a, b, c;
   for (size_t i = 0; i < 100000; i++) {
-    MicrocanonicalSampler::sample_3body_phase_space(sqrts, a, b, c);
-    std::cout << a.momentum << b.momentum << c.momentum << std::endl;
+    sample_3body_phase_space(sqrts, masses, a, b, c);
+    std::cout << a << b << c << std::endl;
   }
 }
 

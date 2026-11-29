@@ -96,17 +96,18 @@ are still missing and the further testing is ongoing.
 
 ## How to install <a name = "installing"></a>
 
-This project uses some code from the [SMASH](https://smash-transport.github.io/),
-mostly particles, their properties, and some nice SMASH infrastructure.
+The sampler builds offline with its bundled SMASH utilities and particle table.
+The source revision, local adaptations, and licensing are documented in
+[third_party/smash/README.md](third_party/smash/README.md).
 
 
-### Prequisites
+### Prerequisites
 
 Before compiling install these:
 
-1. cmake
-2. GNU Scientific Library (GSL) >= 1.15
-3. git
+1. CMake 3.9 or later
+2. A C++17 compiler
+3. GNU Scientific Library (GSL) 1.15 or later
 
 ### Compiling
 
@@ -159,11 +160,11 @@ Format specifications: To be described here.
 is the list of possible particles to sample. The list itself is given in a file
 in [SMASH format](http://theory.gsi.de/~smash/doc/1.6/inputparticles.html)
 or in iSS format.
-Normally, it is expected that the users just take the full SMASH particles.txt
-file and remove particles until they get the desired particle list.
+To make a custom list, start with a copy of the bundled
+[particles.txt](third_party/smash/particles.txt) and remove unwanted species.
 
-By default the default SMASH particle list is used. Here is an example of sampling
-a custom particle list:
+The executable includes the bundled particle table and uses it by default.
+To sample with a custom particle list, pass its path and format.
 
       ./microcanonical --particles  ../my_edited_particles.txt,SMASH
       ./microcanonical --particles  only_pi0.txt,SMASH
@@ -215,6 +216,9 @@ It may be confusing that a temperature has to be specified for a microcanonical 
 of the energy. This is done for a convenient comparison with grand-canonical samplers.
 The temperature is used to compute total energy E in a grand-canonical case, and then this
 energy E is used for microcanonical sampling.
+
+The Begun comparison script also uses the bundled table by default. Pass
+`particles_file,format` as its first argument to use a specific comparison table.
 
 ## Testing physics <a name = "testing"></a>
 

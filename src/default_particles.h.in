@@ -1,0 +1,5 @@
+#pragma once
+
+namespace sampler {
+inline constexpr char default_particles[] = R"SMASH_PARTICLES(@SMASH_PARTICLES@)SMASH_PARTICLES";
+}

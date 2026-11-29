@@ -1,7 +1,9 @@
 #include "microcanonical_sampler/sampler_particletype_list.h"
+#include "default_particles.h"
 #include "smash/stringfunctions.h"
 
 #include <fstream>
+#include <sstream>
 
 namespace {
   const std::vector<sampler::ParticleType> *all_particle_types;
@@ -84,14 +86,10 @@ static std::string chargestr(int charge) {
 }
 
 
-void read_particle_list(std::string inputfile_name,
-                        ParticleListFormat format) {
+static void read_particle_list(std::istream &infile, ParticleListFormat format,
+                               const std::string &source) {
   static std::vector<ParticleType> full_particletype_list;
   full_particletype_list.clear();
-  std::ifstream infile(inputfile_name);
-  if (!infile.good()) {
-    throw std::runtime_error("Could not open file " + inputfile_name);
-  }
 
   if (format == ParticleListFormat::SMASH) {
     while (true) {
@@ -228,7 +226,21 @@ void read_particle_list(std::string inputfile_name,
   std::cout << "Particle list initialized with "
             << all_particle_types->size()
             << " particle species (this includes charge states) from "
-            << inputfile_name << std::endl;
+            << source << std::endl;
+}
+
+void read_particle_list(std::string inputfile_name, ParticleListFormat format) {
+  std::ifstream infile(inputfile_name);
+  if (!infile.good()) {
+    throw std::runtime_error("Could not open file " + inputfile_name);
+  }
+  read_particle_list(infile, format, inputfile_name);
+}
+
+void read_default_particle_list() {
+  std::istringstream infile(default_particles);
+  read_particle_list(infile, ParticleListFormat::SMASH,
+                     "the bundled SMASH particle table");
 }
 
 }  // namespace sampler

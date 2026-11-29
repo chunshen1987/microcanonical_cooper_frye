@@ -6,7 +6,6 @@
 #include <streambuf>
 #include <string>
 #include <cstring>
-#include <random>
 
 #include "microcanonical_sampler/main.h"
 #include "microcanonical_sampler/microcanonical_sampler.h"
@@ -20,21 +19,6 @@
 #include "smash/stringfunctions.h"
 
 using namespace sampler;
-
-namespace smash {
-  random::Engine random::engine;
-}
-
-int64_t generate_63bit_seed() {
-  std::random_device rd;
-  static_assert(std::is_same<decltype(rd()), uint32_t>::value,
-                "random_device is assumed to generate uint32_t");
-  uint64_t unsigned_seed =
-      (static_cast<uint64_t>(rd()) << 32) | static_cast<uint64_t>(rd());
-  // Discard the highest bit to make sure it fits into a positive int64_t
-  const int64_t seed = static_cast<int64_t>(unsigned_seed >> 1);
-  return seed;
-}
 
 void reproduce_arxiv_1902_09775() {
   auto species_to_sample = [](ParticleTypePtr t) {
@@ -231,7 +215,7 @@ void usage(const int rc, const std::string &progname) {
       "                          list of particle species to be sampled in\n"
       "                          <particles_file> and the file format,\n"
       "                          either \"SMASH\" or \"iSS\"\n"
-      "                          (see README.md for more details)\n"
+      "                          (default: bundled SMASH particle table)\n"
       "  -s, --surface           <surface_file>,<surface_format>\n"
       "                          File with the list of hypersurface elements\n"
       "                          and its format: Dima_format,\n"
@@ -256,10 +240,9 @@ void usage(const int rc, const std::string &progname) {
 }
 
 int main(int argc, char **argv) {
-  smash::random::set_seed(generate_63bit_seed());
-  std::string particles_file = "../smash/input/particles.txt";
-  ParticleListFormat particles_file_format =
-       ParticleListFormat::SMASH;
+  smash::random::set_seed(smash::random::generate_63bit_seed());
+  std::string particles_file;
+  ParticleListFormat particles_file_format = ParticleListFormat::SMASH;
   double Epatch = 10.0;  // GeV
   size_t N_printout = 1E4;
   std::string output_file = "sampled_particles.dat",
@@ -365,8 +348,7 @@ int main(int argc, char **argv) {
         std::cout << "Number of events: " << N_printout << std::endl;
         break;
       case 'r':
-        read_particle_list("../smash/input/particles.txt",
-                           ParticleListFormat::SMASH);
+        read_default_particle_list();
         reproduce_arxiv_1902_09775();
         std::exit(EXIT_SUCCESS);
       case 't':
@@ -394,7 +376,11 @@ int main(int argc, char **argv) {
     usage(EXIT_FAILURE, progname);
   }
 
-  read_particle_list(particles_file, particles_file_format);
+  if (particles_file.empty()) {
+    read_default_particle_list();
+  } else {
+    read_particle_list(particles_file, particles_file_format);
+  }
 
   const size_t N_warmup = 1E6, N_decorrelate = 500;
   constexpr double max_mass = 2.5;  // GeV

@@ -6,9 +6,9 @@
 #include <vector>
 
 #include "smash/fourvector.h"
-#include "smash/particletype.h"
 
 #include "hydro_cells.h"
+#include "sampler_particletype_list.h"
 
 class MicrocanonicalSampler {
 public:
@@ -76,8 +76,6 @@ private:
   static double compute_R3(double srts, double m1, double m2, double m3);
   size_t N_available_channels3(std::array<int, 3> &BSQ, double srts);
   size_t N_available_channels2(std::array<int, 3> &BSQ, double srts);
-  static void sample_3body_phase_space(double srts, SamplerParticle &a,
-                                SamplerParticle &b, SamplerParticle &c);
   static double mu_minus_E_over_T(const SamplerParticle &p,
                            const HyperSurfacePatch &hypersurface);
   double compute_cells_factor(const SamplerParticleList &in,

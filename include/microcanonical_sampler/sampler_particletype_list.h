@@ -72,6 +72,7 @@ enum class ParticleListFormat {
 
 void read_particle_list(std::string inputfile_name,
                         ParticleListFormat format);
+void read_default_particle_list();
 
 }  // namespace sampler
 
