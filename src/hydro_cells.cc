@@ -84,7 +84,7 @@ void HyperSurfacePatch::read_from_MUSIC_file(const std::string &filename) {
     float array[34];
     for (int i = 0; i < 34; i++) {
       float temp = 0.;
-      infile.read((char*)&temp, sizeof(float));
+      infile.read(reinterpret_cast<char*> (&temp), sizeof(float));
       array[i] = temp;
     }
     if (infile.eof()) {
